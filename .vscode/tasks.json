@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "🌐 启动预览",
+      "type": "shell",
+      "command": "start msedge http://127.0.0.1:5500/index.html",
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent" }
+    },
+    {
+      "label": "🚀 推送到 GitHub",
+      "type": "shell",
+      "command": "git add . && git diff --cached --stat && git commit -m \"update\" && git push",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always" }
+    },
+    {
+      "label": "📦 初始化 Git",
+      "type": "shell",
+      "command": "git init && git add . && git commit -m \"init: 星辰志星座网站\"",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always" }
+    }
+  ]
+}

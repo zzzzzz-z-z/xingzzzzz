@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>每日星座日报 · 星辰志</title>
+  <meta name="description" content="每日十二星座运势日报，基于日期哈希算法生成，透明可验证。" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* 日报页专属补充样式 */
+    .tab-bar {
+      display: flex;
+      overflow-x: auto;
+      gap: 0.4rem;
+      padding-bottom: 0.5rem;
+      margin-bottom: 2rem;
+      scrollbar-width: none;
+    }
+    .tab-bar::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.35rem 0.8rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--text-primary); }
+    .tab-btn.active {
+      background: rgba(139,107,232,0.15);
+      border-color: var(--accent);
+      color: #c5b3ff;
+      font-weight: 600;
+    }
+
+    /* 所有星座一览表格 */
+    .all-daily-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 3rem;
+    }
+
+    .all-daily-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      text-decoration: none;
+      color: var(--text-primary);
+      display: block;
+    }
+    .all-daily-item:hover {
+      border-color: var(--border-glow);
+      background: rgba(139,107,232,0.06);
+    }
+    .all-daily-item.current-zodiac {
+      border-color: var(--accent);
+      background: rgba(139,107,232,0.1);
+    }
+
+    .adi-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .adi-symbol { font-size: 1.5rem; }
+    .adi-name   { font-size: 0.9rem; font-weight: 600; }
+
+    .score-mini-bars { display: flex; gap: 0.4rem; align-items: flex-end; height: 24px; }
+    .smb { width: 10px; border-radius: 3px 3px 0 0; background: var(--accent); opacity: 0.7; }
+
+    .adi-overall {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-top: 0.5rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* 详情页左右布局 */
+    .detail-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+    }
+    @media (max-width: 700px) {
+      .detail-layout { grid-template-columns: 1fr; }
+    }
+
+    /* 算法流程图 */
+    .algo-flow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 1rem 0;
+      font-size: 0.82rem;
+    }
+    .algo-box {
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.3rem 0.7rem;
+      color: var(--text-muted);
+    }
+    .algo-box b { color: var(--accent2); }
+    .algo-arrow { color: var(--text-dim); font-size: 1rem; }
+
+    .verify-btn {
+      display: inline-block;
+      background: rgba(79,195,247,0.1);
+      border: 1px solid rgba(79,195,247,0.3);
+      color: var(--accent2);
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      margin-top: 0.8rem;
+      transition: background 0.2s;
+    }
+    .verify-btn:hover { background: rgba(79,195,247,0.18); }
+
+    #verifyOutput {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-size: 0.78rem;
+      color: #7ee787;
+      font-family: 'Consolas', monospace;
+      margin-top: 0.8rem;
+      white-space: pre;
+      display: none;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+<div class="page-wrap">
+
+  <!-- ===== 顶部导航 ===== -->
+  <header>
+    <nav>
+      <a class="logo" href="index.html">⭐ 星<span>辰</span>志</a>
+      <ul>
+        <li><a href="index.html">首页</a></li>
+        <li><a href="daily.html" class="active">每日日报</a></li>
+        <li><a href="zodiac.html">星座解读</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ===== 主体 ===== -->
+  <main class="container daily-page">
+
+    <a href="index.html" class="back-btn">← 返回首页</a>
+
+    <!-- 日期标题 -->
+    <div class="daily-hero">
+      <h1 id="dailyPageTitle">今日星座日报</h1>
+      <p class="date-label" id="dailyDateLabel">加载中...</p>
+    </div>
+
+    <!-- 星座 Tab 切换栏 -->
+    <div class="tab-bar" id="tabBar"></div>
+
+    <!-- 当前星座详情 -->
+    <div id="currentZodiacDetail"></div>
+
+    <!-- 分割线 -->
+    <div style="border-top:1px solid var(--border);margin:3rem 0 2rem"></div>
+
+    <!-- 所有星座一览 -->
+    <h2 class="section-title">📋 十二星座今日概览</h2>
+    <p class="section-desc">点击任意星座查看详细日报</p>
+    <div class="all-daily-grid" id="allDailyGrid"></div>
+
+    <!-- 算法说明（科学透明） -->
+    <div class="content-card" style="border-color:rgba(79,195,247,0.25)">
+      <h3>🔬 日报生成算法说明</h3>
+      <p style="margin-bottom:1rem">
+        本网站运势内容<strong>不是</strong>由占星学家手写，也不是由 AI 实时预测，
+        而是通过确定性算法基于当日日期生成。以下是完整的技术流程：
+      </p>
+
+      <!-- 算法流程 -->
+      <div class="algo-flow">
+        <div class="algo-box">📅 <b>日期</b><br>YYYYMMDD</div>
+        <span class="algo-arrow">×</span>
+        <div class="algo-box">⭐ <b>星座编号</b><br>0~11</div>
+        <span class="algo-arrow">→</span>
+        <div class="algo-box">🔢 <b>LCG 种子</b><br>日期×13 + 编号</div>
+        <span class="algo-arrow">→</span>
+        <div class="algo-box">🎲 <b>伪随机序列</b><br>Xₙ₊₁=(aXₙ+c) mod m</div>
+        <span class="algo-arrow">→</span>
+        <div class="algo-box">📝 <b>映射文本池</b><br>8条/类别</div>
+        <span class="algo-arrow">→</span>
+        <div class="algo-box" style="border-color:rgba(139,107,232,0.4);color:#c5b3ff">🌟 <b>今日日报</b><br>固定可复现</div>
+      </div>
+
+      <div class="science-box">
+        <div class="science-label">📐 可验证性说明</div>
+        <strong>同一天、同一星座，任何人打开此网站都会看到完全相同的内容</strong>，
+        这是算法的确定性保证。你可以用浏览器开发者工具（F12 → Console）执行以下代码验证：
+        <br><br>
+        <code style="color:#90caf9">// 生成白羊座（编号0）今日运势：<br>
+JSON.stringify(APP.generateDailyFortune(0, new Date()), null, 2)</code>
+        <br><br>
+        <strong>LCG 参数</strong>：a = 1,664,525 · c = 1,013,904,223 · m = 2³²
+        （来源：Press et al., <em>Numerical Recipes in C</em>, 3rd ed.）
+      </div>
+
+      <!-- 交互验证 -->
+      <button class="verify-btn" onclick="runVerify()">
+        🧪 点击在此验证今日白羊座运势原始数据
+      </button>
+      <div id="verifyOutput"></div>
+
+      <p style="margin-top:1rem;font-size:0.82rem;color:var(--text-dim)">
+        ⚠️ 运势内容仅供参考与娱乐，来源于心理学、行为科学及时间管理的通用建议文本，
+        与真实宇宙天体运动无因果关系。如有人生重大决策，请以理性分析为准。
+      </p>
+    </div>
+
+    <!-- 占星学历史背景 -->
+    <div class="content-card mt-3">
+      <h3>📖 占星学的历史与文化背景</h3>
+      <p>
+        占星学（Astrology）是人类最古老的知识体系之一，起源于公元前约 2000 年的美索不达米亚文明。
+        古巴比伦人系统记录了行星运动并将其与历史事件关联，形成了最早的天文-占卜体系。
+        公元前 4 世纪传入希腊，托勒密在其著作《占星四书》（Tetrabiblos）中对其进行了系统整理，
+        确立了现代西方占星学的理论基础。
+      </p>
+      <div class="science-box" style="margin-top:1rem">
+        <div class="science-label">🌍 文化价值 vs 科学地位</div>
+        占星学作为<strong>文化与心理象征体系</strong>有其历史价值，
+        但主流科学（尤其是心理学和天文学）的大规模研究
+        （如 Shawn Carlson 1985 年发表于 <em>Nature</em> 的双盲实验）
+        表明，占星预测的准确率与随机猜测没有统计显著差异。
+        本网站将其作为<strong>自我反思的工具和文化娱乐</strong>，不主张其预测能力。
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===== 底部 ===== -->
+  <footer>
+    <p>星辰志 · 每日星座日报</p>
+    <p style="margin-top:0.4rem">
+      日报内容由 LCG 算法生成，每日固定·可验证·不预测未来 ·
+      <a href="index.html">返回首页</a>
+    </p>
+  </footer>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const {
+    ZODIACS, generateDailyFortune, formatDate,
+    getUrlParam, getZodiacById, getZodiacIndex,
+    initStarfield, animateScoreBars
+  } = window.APP;
+
+  initStarfield();
+
+  const today = new Date();
+  document.getElementById('dailyDateLabel').textContent = formatDate(today);
+
+  let currentId = getUrlParam('id') || ZODIACS[0].id;
+
+  /* ── Tab 栏 ── */
+  const tabBar = document.getElementById('tabBar');
+  ZODIACS.forEach(z => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (z.id === currentId ? ' active' : '');
+    btn.textContent = z.symbol + ' ' + z.name;
+    btn.onclick = () => {
+      currentId = z.id;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderCurrentDetail(z.id);
+      updateAllGrid(z.id);
+      history.replaceState(null, '', `?id=${z.id}`);
+    };
+    tabBar.appendChild(btn);
+  });
+
+  /* ── 渲染当前星座详情 ── */
+  function renderCurrentDetail(id) {
+    const z  = getZodiacById(id);
+    const zi = getZodiacIndex(id);
+    const f  = generateDailyFortune(zi, today);
+    const el = document.getElementById('currentZodiacDetail');
+
+    const scoreItems = [
+      { label: '爱情', key: 'love',   cls: 'fill-love'   },
+      { label: '事业', key: 'career', cls: 'fill-career' },
+      { label: '财运', key: 'wealth', cls: 'fill-wealth' },
+      { label: '健康', key: 'health', cls: 'fill-health' },
+    ];
+
+    el.innerHTML = `
+      <!-- 星座 Hero -->
+      <div class="daily-hero" style="margin-bottom:1.5rem">
+        <span class="big-symbol">${z.symbol}</span>
+        <h1>${z.name} · 今日运势</h1>
+        <p class="date-label">${formatDate(today)}</p>
+      </div>
+
+      <!-- 总运 + 分数 双栏 -->
+      <div class="detail-layout" style="margin-bottom:1.2rem">
+        <div class="content-card">
+          <h3>🌟 综合运势</h3>
+          <p>${f.overall}</p>
+          <div class="science-box">
+            <div class="science-label">ℹ️ 内容说明</div>
+            此内容由日期哈希算法从 8 条候选文本中确定性选取，
+            每日固定，任何人可复现。属通用自我提示语，非个性化预测。
+          </div>
+        </div>
+        <div class="score-bar-wrap">
+          <div style="font-size:0.9rem;font-weight:600;margin-bottom:1rem">📊 今日评分</div>
+          ${scoreItems.map(s => `
+            <div class="score-row">
+              <span class="score-label">${s.label}</span>
+              <div class="score-track">
+                <div class="score-fill ${s.cls}" data-pct="${f.scores[s.key]}" style="width:0"></div>
+              </div>
+              <span class="score-num">${f.scores[s.key]}</span>
+            </div>
+          `).join('')}
+          <div class="science-box" style="margin-top:0.8rem">
+            <div class="science-label">📐 评分说明</div>
+            分数 = LCG(种子) × (99−50) + 50，范围 50~99，
+            由种子唯一确定，无主观调整。
+          </div>
+        </div>
+      </div>
+
+      <!-- 四维详情 -->
+      <div class="detail-layout" style="margin-bottom:1.2rem">
+        <div class="content-card">
+          <h3>💕 爱情运势</h3>
+          <p>${f.love}</p>
+        </div>
+        <div class="content-card">
+          <h3>💼 事业运势</h3>
+          <p>${f.career}</p>
+        </div>
+      </div>
+      <div class="detail-layout" style="margin-bottom:1.5rem">
+        <div class="content-card">
+          <h3>💰 财运分析</h3>
+          <p>${f.wealth}</p>
+        </div>
+        <div class="content-card">
+          <h3>🏃 健康提示</h3>
+          <p>${f.health}</p>
+        </div>
+      </div>
+
+      <!-- 幸运元素 -->
+      <div class="content-card">
+        <h3>🍀 今日幸运提示</h3>
+        <div class="lucky-row">
+          <div class="lucky-item">🎨 幸运色：<span>${f.lucky.color}</span></div>
+          <div class="lucky-item">🔢 幸运数：<span>${f.lucky.number}</span></div>
+          <div class="lucky-item">⭐ 互动星座：<span>${f.lucky.star}</span></div>
+        </div>
+        <p style="margin-top:1rem;font-size:0.88rem;color:var(--text-muted)">
+          💡 ${f.lucky.tip}
+        </p>
+        <div class="science-box" style="margin-top:0.8rem">
+          <div class="science-label">ℹ️ 说明</div>
+          幸运元素由同一 LCG 序列确定性生成，属每日提示语性质，
+          无实证支持其对现实运气的影响。
+        </div>
+      </div>
+
+      <!-- 查看星座详情 -->
+      <div style="text-align:center;margin-top:2rem">
+        <a href="zodiac.html?id=${z.id}"
+           style="display:inline-block;background:rgba(139,107,232,0.15);
+                  border:1px solid var(--accent);color:#c5b3ff;
+                  padding:0.7rem 2rem;border-radius:2rem;
+                  text-decoration:none;font-size:0.9rem;transition:background 0.2s"
+           onmouseover="this.style.background='rgba(139,107,232,0.25)'"
+           onmouseout="this.style.background='rgba(139,107,232,0.15)'">
+          查看 ${z.name} 完整星座解读 →
+        </a>
+      </div>
+    `;
+
+    // 触发评分条动画
+    animateScoreBars();
+  }
+
+  /* ── 所有星座概览 ── */
+  function updateAllGrid(activeId) {
+    document.querySelectorAll('.all-daily-item').forEach(el => {
+      el.classList.toggle('current-zodiac', el.dataset.id === activeId);
+    });
+  }
+
+  const allGrid = document.getElementById('allDailyGrid');
+  ZODIACS.forEach((z, i) => {
+    const f = generateDailyFortune(i, today);
+    const scores = [f.scores.love, f.scores.career, f.scores.wealth, f.scores.health];
+    const maxH = 20;
+    const bars = scores.map(s => {
+      const h = Math.round((s / 100) * maxH);
+      return `<div class="smb" style="height:${h}px"></div>`;
+    }).join('');
+
+    const a = document.createElement('a');
+    a.className = 'all-daily-item' + (z.id === currentId ? ' current-zodiac' : '');
+    a.dataset.id = z.id;
+    a.href = `daily.html?id=${z.id}`;
+    a.innerHTML = `
+      <div class="adi-header">
+        <span class="adi-symbol">${z.symbol}</span>
+        <span class="adi-name">${z.name}</span>
+        <div class="score-mini-bars" style="margin-left:auto">${bars}</div>
+      </div>
+      <div class="adi-overall">${f.overall}</div>
+    `;
+    allGrid.appendChild(a);
+  });
+
+  // 初始渲染
+  renderCurrentDetail(currentId);
+});
+
+/* ── 算法验证按钮 ── */
+function runVerify() {
+  const out = document.getElementById('verifyOutput');
+  out.style.display = 'block';
+  const today = new Date();
+  const result = window.APP.generateDailyFortune(0, today);
+  const seed = today.getFullYear() * 10000 * 13
+             + (today.getMonth()+1) * 100 * 13
+             + today.getDate() * 13 + 0;
+  out.textContent =
+    `// 白羊座（index=0）今日运势原始数据\n` +
+    `// 种子 = ${seed}\n` +
+    `// 日期 = ${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}\n\n` +
+    JSON.stringify(result, null, 2);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星座解读 · 星辰志</title>
+  <meta name="description" content="十二星座详细性格分析、爱情、事业、健康全解读。" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<canvas id="starfield"></canvas>
+<div class="page-wrap">
+
+  <!-- ===== 顶部导航 ===== -->
+  <header>
+    <nav>
+      <a class="logo" href="index.html">⭐ 星<span>辰</span>志</a>
+      <ul>
+        <li><a href="index.html">首页</a></li>
+        <li><a href="daily.html">每日日报</a></li>
+        <li><a href="zodiac.html" class="active">星座解读</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ===== 主体 ===== -->
+  <main class="container zodiac-page">
+
+    <a href="index.html" class="back-btn">← 返回首页</a>
+
+    <!-- 星座切换选择器 -->
+    <div class="zodiac-selector" id="zodiacSelector"></div>
+
+    <!-- 星座详情卡片区域 -->
+    <div id="zodiacDetail"></div>
+
+    <!-- 占星学背景知识 -->
+    <div class="content-card mt-3">
+      <h3>📚 占星学基础知识</h3>
+      <p>
+        西方占星学起源于古巴比伦，距今约有 4000 年历史，后经古希腊学者（如托勒密）系统化，
+        形成了以黄道十二宫、行星象征和元素理论为核心的完整体系。
+      </p>
+      <div class="science-box" style="margin-top:1rem">
+        <div class="science-label">🌐 天文学说明</div>
+        黄道（Ecliptic）是地球公转平面在天球上的投影。太阳每年沿黄道运行一圈，
+        经过的十二个星座区域即为「黄道十二宫」。
+        由于地轴进动（岁差），占星学使用的「热带黄道」与实际星座位置存在约 23° 的偏差，
+        这是占星学作为文化传统而非天文科学的重要说明。
+      </div>
+    </div>
+
+    <!-- 行星与守护星对照表 -->
+    <div class="content-card mt-3">
+      <h3>🪐 守护行星与象征</h3>
+      <div style="overflow-x:auto">
+        <table id="planetTable" style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-top:0.8rem">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border);color:var(--text-muted)">
+              <th style="padding:0.5rem;text-align:left">星座</th>
+              <th style="padding:0.5rem;text-align:left">守护星</th>
+              <th style="padding:0.5rem;text-align:left">元素</th>
+              <th style="padding:0.5rem;text-align:left">特质</th>
+            </tr>
+          </thead>
+          <tbody id="planetTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===== 底部 ===== -->
+  <footer>
+    <p>星辰志 · 星座运势网站</p>
+    <p style="margin-top:0.4rem">
+      星座数据参考西方占星学传统体系 ·
+      <a href="index.html">返回首页</a> ·
+      <a href="daily.html">今日日报</a>
+    </p>
+  </footer>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const { ZODIACS, getUrlParam, getZodiacById, initConstellationStarfield } = window.APP;
+
+  // 当前选中星座（默认从 URL 参数读取，否则取第一个）
+  let currentId = getUrlParam('id') || ZODIACS[0].id;
+
+  // 初始化专属星座星空（传入id和该星座主题色）
+  function refreshStarfield(id) {
+    const z = getZodiacById(id);
+    const canvas = document.getElementById('starfield');
+    // 淡出 → 重绘 → 淡入
+    canvas.classList.add('fading');
+    setTimeout(() => {
+      initConstellationStarfield(id, z.color);
+      canvas.classList.remove('fading');
+    }, 350);
+  }
+  refreshStarfield(currentId);
+
+  // 渲染选择器
+  const selectorEl = document.getElementById('zodiacSelector');
+  ZODIACS.forEach(z => {
+    const btn = document.createElement('button');
+    btn.className = 'sel-btn' + (z.id === currentId ? ' active' : '');
+    btn.textContent = z.symbol + ' ' + z.name;
+    btn.onclick = () => {
+      currentId = z.id;
+      document.querySelectorAll('.sel-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderDetail(z.id);
+      refreshStarfield(z.id);   // ← 切换星座时同步更新星图
+      // 更新URL不刷新页面
+      history.replaceState(null, '', `?id=${z.id}`);
+    };
+    selectorEl.appendChild(btn);
+  });
+
+  // 渲染详情
+  function renderDetail(id) {
+    const z = getZodiacById(id);
+    const detailEl = document.getElementById('zodiacDetail');
+    detailEl.innerHTML = `
+      <!-- Hero -->
+      <div class="zodiac-hero">
+        <div class="zodiac-hero-symbol">${z.symbol}</div>
+        <div class="zodiac-hero-info">
+          <h1>${z.name} <span style="font-size:1.1rem;color:var(--text-muted);font-weight:400">${z.en}</span></h1>
+          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-top:0.4rem">${z.desc}</p>
+          <div class="zodiac-hero-meta">
+            <span class="meta-tag">📅 <b>${z.dateRange}</b></span>
+            <span class="meta-tag">🔥 元素：<b>${z.element}象</b></span>
+            <span class="meta-tag">🪐 守护星：<b>${z.planet}</b></span>
+            <span class="meta-tag">⚡ 特质：<b>${z.quality}宫</b></span>
+          </div>
+          <div class="trait-cloud" style="margin-top:0.8rem">
+            ${z.traits.map(t => `<span class="trait-tag">${t}</span>`).join('')}
+          </div>
+          <div class="constellation-hint">
+            ✦ 背景星图为 ${z.name} 真实星座形态，恒星连线依据 IAU 国际天文联合会星座边界数据艺术化简化
+          </div>
+        </div>
+      </div>
+
+      <!-- 性格 -->
+      <div class="content-card">
+        <h3>🧠 性格特质</h3>
+        <p>${z.personality}</p>
+        <div class="lucky-row">
+          ${z.keywords.map(k => `<div class="lucky-item"><span>${k}</span></div>`).join('')}
+        </div>
+      </div>
+
+      <!-- 爱情 -->
+      <div class="content-card">
+        <h3>💕 爱情与人际</h3>
+        <p>${z.love}</p>
+      </div>
+
+      <!-- 事业 -->
+      <div class="content-card">
+        <h3>💼 事业与财富</h3>
+        <p>${z.career}</p>
+      </div>
+
+      <!-- 健康 -->
+      <div class="content-card">
+        <h3>🏃 健康建议</h3>
+        <p>${z.health}</p>
+        <div class="science-box">
+          <div class="science-label">📖 占星学说明</div>
+          传统占星学中每个星座「主管」特定身体部位的说法源自古希腊医学体液说，
+          属于历史文化传统。现代医学不认可此对应关系，
+          以上健康建议仅供参考，具体健康问题请咨询专业医生。
+        </div>
+      </div>
+
+      <!-- 著名人物 -->
+      <div class="content-card">
+        <h3>🌟 著名${z.name}人物</h3>
+        <div class="lucky-row">
+          ${z.famous.map(f => `<div class="lucky-item"><span>${f}</span></div>`).join('')}
+        </div>
+        <p style="margin-top:0.8rem;font-size:0.82rem;color:var(--text-dim)">
+          注：出生日期的星座归属以太阳星座为准；部分人物以月亮或上升星座标注。
+        </p>
+      </div>
+
+      <!-- 跳转日报 -->
+      <div style="text-align:center;margin-top:2rem">
+        <a href="daily.html?id=${z.id}"
+           style="display:inline-block;background:linear-gradient(135deg,#8b6be8,#4fc3f7);
+                  color:white;padding:0.8rem 2.5rem;border-radius:2rem;
+                  text-decoration:none;font-weight:600;font-size:0.95rem;
+                  transition:opacity 0.2s"
+           onmouseover="this.style.opacity=0.85" onmouseout="this.style.opacity=1">
+          查看 ${z.name} 今日运势 →
+        </a>
+      </div>
+    `;
+  }
+
+  renderDetail(currentId);
+
+  // 渲染行星对照表
+  const tbody = document.getElementById('planetTableBody');
+  ZODIACS.forEach(z => {
+    const tr = document.createElement('tr');
+    tr.style.cssText = 'border-bottom:1px solid var(--border);cursor:pointer';
+    tr.innerHTML = `
+      <td style="padding:0.5rem">${z.symbol} ${z.name}</td>
+      <td style="padding:0.5rem;color:var(--text-muted)">${z.planet}</td>
+      <td style="padding:0.5rem"><span class="zodiac-element ${z.elementClass}" style="margin:0">${z.element}</span></td>
+      <td style="padding:0.5rem;color:var(--text-muted)">${z.keywords[0]}</td>
+    `;
+    tr.onclick = () => {
+      currentId = z.id;
+      document.querySelectorAll('.sel-btn').forEach(b => {
+        b.classList.toggle('active', b.textContent.includes(z.name));
+      });
+      renderDetail(z.id);
+      history.replaceState(null, '', `?id=${z.id}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    tbody.appendChild(tr);
+  });
+});
+</script>
+</body>
+</html>

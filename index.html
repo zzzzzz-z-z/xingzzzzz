@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星辰志 · 星座运势与解读</title>
+  <meta name="description" content="12星座详解、每日运势日报，基于日期算法生成，透明可查。" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<canvas id="starfield"></canvas>
+<div class="page-wrap">
+
+  <!-- ===== 顶部导航 ===== -->
+  <header>
+    <nav>
+      <a class="logo" href="index.html">⭐ 星<span>辰</span>志</a>
+      <ul>
+        <li><a href="index.html" class="active">首页</a></li>
+        <li><a href="daily.html">每日日报</a></li>
+        <li><a href="zodiac.html">星座解读</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ===== Hero ===== -->
+  <section class="hero">
+    <h1 class="hero-title">探索星空<br>了解你的星座</h1>
+    <p class="hero-subtitle">
+      基于日期算法生成的每日运势，结合西方占星学与天文学背景，
+      帮你以不同视角审视自己的一天。
+    </p>
+    <span class="hero-date" id="heroDate">加载中...</span>
+  </section>
+
+  <!-- ===== 主体内容 ===== -->
+  <main class="container">
+
+    <!-- 12星座快速入口 -->
+    <div class="mb-4">
+      <h2 class="section-title">🌌 十二星座</h2>
+      <p class="section-desc">点击星座卡片，查看详细性格解析与每日运势</p>
+      <div class="zodiac-grid" id="zodiacGrid">
+        <!-- JS 动态渲染 -->
+      </div>
+    </div>
+
+    <!-- 今日运势精选 -->
+    <div class="daily-preview">
+      <div class="daily-preview-header">
+        <h2>⚡ 今日运势速览</h2>
+        <span class="badge-today" id="todayBadge">今日</span>
+      </div>
+      <div class="daily-cards-row" id="dailyPreviewRow">
+        <!-- JS 动态渲染 -->
+      </div>
+    </div>
+
+    <!-- 关于算法说明 -->
+    <div class="content-card mb-4">
+      <h3>🔬 运势是怎么来的？</h3>
+      <p>
+        本网站的每日运势文字，由<strong>「日期哈希 + 线性同余伪随机生成器（LCG）」</strong>算法生成，
+        与占星玄学无关。<br><br>
+        算法将当日日期（YYYYMMDD）与星座编号组合为种子，经过 LCG 映射到预设的运势文本池，
+        确保同一天同一星座的内容<strong>固定可复现</strong>、任何人均可验证。
+        运势描述来自心理学、时间管理和行为科学视角，起到每日提示与自我反思的作用。
+      </p>
+      <div class="science-box">
+        <div class="science-label">📐 技术说明</div>
+        线性同余生成器（LCG）是计算机科学中经典的伪随机数算法，
+        公式为 <strong>Xₙ₊₁ = (a·Xₙ + c) mod m</strong>，
+        本站采用参数 a=1664525, c=1013904223, m=2³²（源自 Numerical Recipes），
+        种子 = 日期整数 × 13 + 星座索引。
+        你可以在浏览器控制台输入以下代码自行验证：<br>
+        <code style="font-size:0.78rem;color:#90caf9">APP.generateDailyFortune(0, new Date())</code>
+      </div>
+    </div>
+
+    <!-- 星座元素分类 -->
+    <div class="mb-4">
+      <h2 class="section-title">🌿 四大元素</h2>
+      <p class="section-desc">西方占星学将十二星座按火、土、风、水四元素分类</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;">
+        <div class="content-card" style="border-color:rgba(239,83,80,0.3)">
+          <h3 style="color:#ef9a9a">🔥 火象星座</h3>
+          <p>白羊 · 狮子 · 射手<br><br>充满热情与行动力，具有强烈的领导欲和创造力，追求自我表达与激情燃烧的人生体验。</p>
+        </div>
+        <div class="content-card" style="border-color:rgba(102,187,106,0.3)">
+          <h3 style="color:#a5d6a7">🌱 土象星座</h3>
+          <p>金牛 · 处女 · 摩羯<br><br>务实稳健，重视物质安全感与踏实的积累，是十二星座中最具耐心和执行力的群体。</p>
+        </div>
+        <div class="content-card" style="border-color:rgba(79,195,247,0.3)">
+          <h3 style="color:#b3e5fc">💨 风象星座</h3>
+          <p>双子 · 天秤 · 水瓶<br><br>思维灵活，擅长沟通与社交，重视信息交流和精神层面的连接，充满理智与创新。</p>
+        </div>
+        <div class="content-card" style="border-color:rgba(126,87,194,0.3)">
+          <h3 style="color:#ce93d8">💧 水象星座</h3>
+          <p>巨蟹 · 天蝎 · 双鱼<br><br>情感丰沛，直觉敏锐，拥有深刻的同理心与精神深度，以感受驱动行动。</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===== 底部 ===== -->
+  <footer>
+    <p>星辰志 · 星座运势网站</p>
+    <p style="margin-top:0.4rem">
+      运势内容由日期哈希算法生成，仅供参考娱乐 · 不构成任何建议 ·
+      <a href="https://github.com/" target="_blank">GitHub 开源</a>
+    </p>
+    <p style="margin-top:0.4rem;font-size:0.75rem">
+      星座数据参考：《占星全书》《西方占星学原理》及 NASA 天文学资料
+    </p>
+  </footer>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const { ZODIACS, generateDailyFortune, formatDate, initStarfield } = window.APP;
+  const today = new Date();
+
+  // 星空背景
+  initStarfield();
+
+  // 日期显示
+  document.getElementById('heroDate').textContent = formatDate(today);
+  document.getElementById('todayBadge').textContent =
+    (today.getMonth()+1) + '月' + today.getDate() + '日';
+
+  // 渲染12星座网格
+  const grid = document.getElementById('zodiacGrid');
+  ZODIACS.forEach(z => {
+    const a = document.createElement('a');
+    a.className = 'zodiac-card';
+    a.href = `zodiac.html?id=${z.id}`;
+    a.innerHTML = `
+      <span class="zodiac-symbol">${z.symbol}</span>
+      <span class="zodiac-name">${z.name}</span>
+      <span class="zodiac-date-range">${z.dateRange}</span>
+      <span class="zodiac-element ${z.elementClass}">${z.element}象 · ${z.planet}</span>
+    `;
+    grid.appendChild(a);
+  });
+
+  // 渲染今日日报速览（只显示前6个星座）
+  const row = document.getElementById('dailyPreviewRow');
+  ZODIACS.slice(0, 6).forEach((z, i) => {
+    const f = generateDailyFortune(i, today);
+    const a = document.createElement('a');
+    a.className = 'daily-mini-card';
+    a.href = `daily.html?id=${z.id}`;
+    a.innerHTML = `
+      <div class="mini-header">
+        <span class="mini-symbol">${z.symbol}</span>
+        <span class="mini-name">${z.name}</span>
+        <span class="mini-score">★ ${f.scores.love}</span>
+      </div>
+      <div class="mini-summary">${f.overall}</div>
+    `;
+    row.appendChild(a);
+  });
+});
+</script>
+</body>
+</html>
