@@ -3,167 +3,957 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>星辰志 · 星座运势与解读</title>
-  <meta name="description" content="12星座详解、每日运势日报，基于日期算法生成，透明可查。" />
+  <title>星辰志</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    body { margin:0; overflow:hidden; background:#000; font-family:-apple-system,sans-serif; }
+
+    .nav-float {
+      position:fixed; top:0; left:0; right:0; z-index:100;
+      display:flex; justify-content:space-between; align-items:center;
+      padding:1.2rem 2rem;
+      background:linear-gradient(to bottom,rgba(0,0,0,0.55) 0%,transparent 100%);
+      pointer-events:none;
+    }
+    .nav-float .logo {
+      font-size:1.1rem; font-weight:700; letter-spacing:.12em;
+      color:rgba(255,255,255,0.9); pointer-events:all;
+      text-decoration:none;
+    }
+    .nav-float .logo span { color:#b39ddb; }
+    .nav-float nav { display:flex; gap:1.4rem; pointer-events:all; }
+    .nav-float nav a {
+      color:rgba(255,255,255,0.55); font-size:.82rem; letter-spacing:.08em;
+      text-decoration:none; transition:color .2s;
+    }
+    .nav-float nav a:hover { color:#fff; }
+
+    .hint-bar {
+      position:fixed; bottom:1.8rem; left:50%; transform:translateX(-50%);
+      z-index:100; text-align:center; pointer-events:none;
+    }
+    .hint-bar p {
+      font-size:.72rem; letter-spacing:.14em;
+      color:rgba(255,255,255,0.22); margin:0;
+      animation:hintPulse 3.5s ease-in-out infinite;
+    }
+    @keyframes hintPulse { 0%,100%{opacity:.22} 50%{opacity:.5} }
+
+    #hover-card {
+      position:fixed; z-index:200;
+      background:rgba(6,4,22,0.88);
+      border:1px solid rgba(140,120,255,0.28);
+      border-radius:14px; padding:14px 20px;
+      pointer-events:none; opacity:0;
+      transition:opacity .18s;
+      min-width:130px; text-align:center;
+      backdrop-filter:blur(14px);
+      box-shadow:0 0 30px rgba(100,80,200,0.2);
+    }
+    #hover-card.show { opacity:1; }
+    #hover-card .hc-symbol { font-size:2.2rem; display:block; }
+    #hover-card .hc-name   { font-size:.95rem; font-weight:700; color:#e8e0ff; display:block; margin:.2rem 0; }
+    #hover-card .hc-range  { font-size:.72rem; color:rgba(180,170,220,.7); display:block; }
+    #hover-card .hc-enter  {
+      display:inline-block; margin-top:.6rem;
+      font-size:.67rem; letter-spacing:.1em; color:#b39ddb;
+      border:1px solid rgba(140,120,255,0.38); border-radius:20px;
+      padding:.2rem .7rem;
+    }
+
+    .zoom-hint {
+      position:fixed; right:1.5rem; bottom:4.5rem;
+      z-index:100; color:rgba(255,255,255,0.18);
+      font-size:.65rem; letter-spacing:.1em;
+      text-align:right; pointer-events:none;
+    }
+  </style>
 </head>
 <body>
-<canvas id="starfield"></canvas>
-<div class="page-wrap">
 
-  <!-- ===== 顶部导航 ===== -->
-  <header>
-    <nav>
-      <a class="logo" href="index.html">⭐ 星<span>辰</span>志</a>
-      <ul>
-        <li><a href="index.html" class="active">首页</a></li>
-        <li><a href="daily.html">每日日报</a></li>
-        <li><a href="zodiac.html">星座解读</a></li>
-      </ul>
-    </nav>
-  </header>
-
-  <!-- ===== Hero ===== -->
-  <section class="hero">
-    <h1 class="hero-title">探索星空<br>了解你的星座</h1>
-    <p class="hero-subtitle">
-      基于日期算法生成的每日运势，结合西方占星学与天文学背景，
-      帮你以不同视角审视自己的一天。
-    </p>
-    <span class="hero-date" id="heroDate">加载中...</span>
-  </section>
-
-  <!-- ===== 主体内容 ===== -->
-  <main class="container">
-
-    <!-- 12星座快速入口 -->
-    <div class="mb-4">
-      <h2 class="section-title">🌌 十二星座</h2>
-      <p class="section-desc">点击星座卡片，查看详细性格解析与每日运势</p>
-      <div class="zodiac-grid" id="zodiacGrid">
-        <!-- JS 动态渲染 -->
-      </div>
-    </div>
-
-    <!-- 今日运势精选 -->
-    <div class="daily-preview">
-      <div class="daily-preview-header">
-        <h2>⚡ 今日运势速览</h2>
-        <span class="badge-today" id="todayBadge">今日</span>
-      </div>
-      <div class="daily-cards-row" id="dailyPreviewRow">
-        <!-- JS 动态渲染 -->
-      </div>
-    </div>
-
-    <!-- 关于算法说明 -->
-    <div class="content-card mb-4">
-      <h3>🔬 运势是怎么来的？</h3>
-      <p>
-        本网站的每日运势文字，由<strong>「日期哈希 + 线性同余伪随机生成器（LCG）」</strong>算法生成，
-        与占星玄学无关。<br><br>
-        算法将当日日期（YYYYMMDD）与星座编号组合为种子，经过 LCG 映射到预设的运势文本池，
-        确保同一天同一星座的内容<strong>固定可复现</strong>、任何人均可验证。
-        运势描述来自心理学、时间管理和行为科学视角，起到每日提示与自我反思的作用。
-      </p>
-      <div class="science-box">
-        <div class="science-label">📐 技术说明</div>
-        线性同余生成器（LCG）是计算机科学中经典的伪随机数算法，
-        公式为 <strong>Xₙ₊₁ = (a·Xₙ + c) mod m</strong>，
-        本站采用参数 a=1664525, c=1013904223, m=2³²（源自 Numerical Recipes），
-        种子 = 日期整数 × 13 + 星座索引。
-        你可以在浏览器控制台输入以下代码自行验证：<br>
-        <code style="font-size:0.78rem;color:#90caf9">APP.generateDailyFortune(0, new Date())</code>
-      </div>
-    </div>
-
-    <!-- 星座元素分类 -->
-    <div class="mb-4">
-      <h2 class="section-title">🌿 四大元素</h2>
-      <p class="section-desc">西方占星学将十二星座按火、土、风、水四元素分类</p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;">
-        <div class="content-card" style="border-color:rgba(239,83,80,0.3)">
-          <h3 style="color:#ef9a9a">🔥 火象星座</h3>
-          <p>白羊 · 狮子 · 射手<br><br>充满热情与行动力，具有强烈的领导欲和创造力，追求自我表达与激情燃烧的人生体验。</p>
-        </div>
-        <div class="content-card" style="border-color:rgba(102,187,106,0.3)">
-          <h3 style="color:#a5d6a7">🌱 土象星座</h3>
-          <p>金牛 · 处女 · 摩羯<br><br>务实稳健，重视物质安全感与踏实的积累，是十二星座中最具耐心和执行力的群体。</p>
-        </div>
-        <div class="content-card" style="border-color:rgba(79,195,247,0.3)">
-          <h3 style="color:#b3e5fc">💨 风象星座</h3>
-          <p>双子 · 天秤 · 水瓶<br><br>思维灵活，擅长沟通与社交，重视信息交流和精神层面的连接，充满理智与创新。</p>
-        </div>
-        <div class="content-card" style="border-color:rgba(126,87,194,0.3)">
-          <h3 style="color:#ce93d8">💧 水象星座</h3>
-          <p>巨蟹 · 天蝎 · 双鱼<br><br>情感丰沛，直觉敏锐，拥有深刻的同理心与精神深度，以感受驱动行动。</p>
-        </div>
-      </div>
-    </div>
-
-  </main>
-
-  <!-- ===== 底部 ===== -->
-  <footer>
-    <p>星辰志 · 星座运势网站</p>
-    <p style="margin-top:0.4rem">
-      运势内容由日期哈希算法生成，仅供参考娱乐 · 不构成任何建议 ·
-      <a href="https://github.com/" target="_blank">GitHub 开源</a>
-    </p>
-    <p style="margin-top:0.4rem;font-size:0.75rem">
-      星座数据参考：《占星全书》《西方占星学原理》及 NASA 天文学资料
-    </p>
-  </footer>
-
+<div class="nav-float">
+  <a class="logo" href="index.html">✦ 星<span>辰</span>志</a>
+  <nav>
+    <a href="daily.html">每日日报</a>
+    <a href="zodiac.html">星座解读</a>
+  </nav>
 </div>
 
+<div id="hover-card">
+  <span class="hc-symbol" id="hcSymbol"></span>
+  <span class="hc-name"   id="hcName"></span>
+  <span class="hc-range"  id="hcRange"></span>
+  <span class="hc-enter">点击进入 →</span>
+</div>
+
+<div class="hint-bar">
+  <p>拖拽旋转 · 滚轮缩放 · 点击星座</p>
+</div>
+<div class="zoom-hint">滚轮 / 双指 缩放</div>
+
+<script src="three.min.js"></script>
 <script src="app.js"></script>
+<script src="constellations/aries.js"></script>
+<script src="constellations/taurus.js"></script>
+<script src="constellations/gemini.js"></script>
+<script src="constellations/cancer.js"></script>
+<script src="constellations/leo.js"></script>
+<script src="constellations/virgo.js"></script>
+<script src="constellations/libra.js"></script>
+<script src="constellations/scorpio.js"></script>
+<script src="constellations/sagittarius.js"></script>
+<script src="constellations/capricorn.js"></script>
+<script src="constellations/aquarius.js"></script>
+<script src="constellations/pisces.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-  const { ZODIACS, generateDailyFortune, formatDate, initStarfield } = window.APP;
-  const today = new Date();
+(function () {
+  const { ZODIACS, CONSTELLATION_DATA } = window.APP;
+  const W = window.innerWidth;
+  const H = window.innerHeight;
 
-  // 星空背景
-  initStarfield();
+  // ═══════════════════════════════════════════════════════
+  //  Three.js 场景初始化
+  // ═══════════════════════════════════════════════════════
+  const scene = new THREE.Scene();
 
-  // 日期显示
-  document.getElementById('heroDate').textContent = formatDate(today);
-  document.getElementById('todayBadge').textContent =
-    (today.getMonth()+1) + '月' + today.getDate() + '日';
+  const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 80);
+  camera.position.set(0, 11, 16);
+  camera.lookAt(0, 0, 0);
 
-  // 渲染12星座网格
-  const grid = document.getElementById('zodiacGrid');
-  ZODIACS.forEach(z => {
-    const a = document.createElement('a');
-    a.className = 'zodiac-card';
-    a.href = `zodiac.html?id=${z.id}`;
-    a.innerHTML = `
-      <span class="zodiac-symbol">${z.symbol}</span>
-      <span class="zodiac-name">${z.name}</span>
-      <span class="zodiac-date-range">${z.dateRange}</span>
-      <span class="zodiac-element ${z.elementClass}">${z.element}象 · ${z.planet}</span>
-    `;
-    grid.appendChild(a);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  document.body.insertBefore(renderer.domElement, document.body.firstChild);
+  renderer.domElement.style.position = 'fixed';
+  renderer.domElement.style.inset = '0';
+  renderer.domElement.style.cursor = 'grab';
+
+  // ═══════════════════════════════════════════════════════
+  //  灯光
+  // ═══════════════════════════════════════════════════════
+  const ambientLight = new THREE.AmbientLight(0x0a0a1e, 0.6);
+  scene.add(ambientLight);
+
+  const sunLight = new THREE.PointLight(0xfff8e8, 80, 30, 0.6);
+  sunLight.position.set(0, 0, 0);
+  scene.add(sunLight);
+
+  const sunLight2 = new THREE.PointLight(0xffcc66, 40, 20, 0.8);
+  sunLight2.position.set(0, 0.3, 0);
+  scene.add(sunLight2);
+
+  // ═══════════════════════════════════════════════════════
+  //  深空背景 — 大球面星空粒子
+  // ═══════════════════════════════════════════════════════
+  function buildStarfield(count, radius, colors) {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const colArr = new Float32Array(count * 3);
+
+    for (let i = 0; i < count; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const r = radius * (0.7 + Math.random() * 0.3);
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      positions[i * 3 + 2] = r * Math.cos(phi);
+
+      sizes[i] = 0.02 + Math.random() * 0.12;
+
+      const col = colors[Math.floor(Math.random() * colors.length)];
+      colArr[i * 3] = col[0] / 255;
+      colArr[i * 3 + 1] = col[1] / 255;
+      colArr[i * 3 + 2] = col[2] / 255;
+    }
+
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+
+    const mat = new THREE.PointsMaterial({
+      size: 0.08,
+      vertexColors: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.85,
+    });
+
+    return new THREE.Points(geo, mat);
+  }
+
+  const starColors = [
+    [200, 215, 255], [255, 245, 215], [220, 210, 255],
+    [255, 215, 180], [170, 195, 255], [240, 200, 225],
+    [190, 190, 210], [255, 235, 195]
+  ];
+  scene.add(buildStarfield(2800, 35, starColors));
+
+  // ═══════════════════════════════════════════════════════
+  //  中央太阳 — 多层发光球体
+  // ═══════════════════════════════════════════════════════
+  const sunGeo = new THREE.SphereGeometry(0.55, 64, 64);
+  const sunMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const sun = new THREE.Mesh(sunGeo, sunMat);
+  scene.add(sun);
+
+  // 内层光晕
+  function createGlow(r, color, opacity) {
+    const geo = new THREE.SphereGeometry(r, 64, 64);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity } },
+      vertexShader: /*glsl*/`
+        varying vec3 vNormal;
+        varying vec3 vPosition;
+        void main() {
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vPosition = worldPos.xyz;
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /*glsl*/`
+        varying vec3 vNormal;
+        varying vec3 vPosition;
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        void main() {
+          vec3 viewDir = normalize(cameraPosition - vPosition);
+          float fresnel = 1.0 - abs(dot(viewDir, vNormal));
+          fresnel = pow(fresnel, 3.0);
+          float alpha = fresnel * uOpacity;
+          gl_FragColor = vec4(uColor, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    return new THREE.Mesh(geo, mat);
+  }
+
+  scene.add(createGlow(0.8, '#ffdd88', 0.9));
+  scene.add(createGlow(1.15, '#ffaa44', 0.6));
+  scene.add(createGlow(1.6, '#ff8822', 0.35));
+  scene.add(createGlow(2.3, '#ff6611', 0.18));
+  scene.add(createGlow(3.2, '#ff4408', 0.08));
+
+  // 极远光晕（超大弥散）
+  const farGlowGeo = new THREE.SphereGeometry(5.5, 32, 32);
+  const farGlowMat = new THREE.ShaderMaterial({
+    uniforms: {},
+    vertexShader: /*glsl*/`
+      varying vec3 vNormal; varying vec3 vPosition;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position,1.0);
+        vPosition = wp.xyz;
+        vNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+      }
+    `,
+    fragmentShader: /*glsl*/`
+      varying vec3 vNormal; varying vec3 vPosition;
+      void main() {
+        vec3 vd = normalize(cameraPosition - vPosition);
+        float f = 1.0 - abs(dot(vd, vNormal));
+        f = pow(f, 6.0) * 0.07;
+        gl_FragColor = vec4(1.0, 0.75, 0.35, f);
+      }
+    `,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  scene.add(new THREE.Mesh(farGlowGeo, farGlowMat));
+
+  // ═══════════════════════════════════════════════════════
+  //  轨道环 — 金色+蓝紫尘埃盘
+  // ═══════════════════════════════════════════════════════
+  function createOrbitalRing(innerR, outerR, colorInner, colorOuter, opacity, yOff) {
+    const ringGeo = new THREE.RingGeometry(innerR, outerR, 128, 1);
+    const pos = ringGeo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const cIn = new THREE.Color(colorInner);
+    const cOut = new THREE.Color(colorOuter);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const dist = Math.sqrt(x * x + y * y);
+      const t = (dist - innerR) / (outerR - innerR);
+      const c = new THREE.Color().lerpColors(cIn, cOut, Math.max(0, Math.min(1, t)));
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    ringGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const mat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: opacity,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const mesh = new THREE.Mesh(ringGeo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = yOff || 0;
+    return mesh;
+  }
+
+  // 多层轨道环模拟金色尘埃盘
+  scene.add(createOrbitalRing(0.9, 1.5, '#ffe8a0', '#ffcc66', 0.25, 0.02));
+  scene.add(createOrbitalRing(1.4, 2.1, '#ffcc66', '#ff9933', 0.18, 0.01));
+  scene.add(createOrbitalRing(2.0, 2.8, '#ff9933', '#cc8844', 0.13, 0.0));
+  scene.add(createOrbitalRing(2.7, 3.5, '#cc8844', '#8866aa', 0.09, -0.01));
+  scene.add(createOrbitalRing(3.4, 4.2, '#8866aa', '#6655cc', 0.07, -0.015));
+  scene.add(createOrbitalRing(4.1, 5.0, '#6655cc', '#4433aa', 0.04, -0.02));
+
+  // ═══════════════════════════════════════════════════════
+  //  轨道环粒子 — 增加细节和尘埃感
+  // ═══════════════════════════════════════════════════════
+  function createRingParticles(innerR, outerR, count, color1, color2) {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const cols = new Float32Array(count * 3);
+    const c1 = new THREE.Color(color1);
+    const c2 = new THREE.Color(color2);
+
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const r = innerR + Math.random() * (outerR - innerR);
+      const ySpread = (Math.random() - 0.5) * 0.3 * (r / 5);
+      positions[i * 3] = Math.cos(angle) * r;
+      positions[i * 3 + 1] = ySpread;
+      positions[i * 3 + 2] = Math.sin(angle) * r;
+      sizes[i] = 0.015 + Math.random() * 0.06;
+
+      const t = Math.random();
+      const c = new THREE.Color().lerpColors(c1, c2, t);
+      cols[i * 3] = c.r;
+      cols[i * 3 + 1] = c.g;
+      cols[i * 3 + 2] = c.b;
+    }
+
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+
+    const mat = new THREE.PointsMaterial({
+      size: 0.04,
+      vertexColors: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.6,
+    });
+    return new THREE.Points(geo, mat);
+  }
+
+  scene.add(createRingParticles(0.7, 2.0, 800, '#ffe8a0', '#ffaa44'));
+  scene.add(createRingParticles(1.8, 3.2, 600, '#ffcc66', '#cc8855'));
+  scene.add(createRingParticles(3.0, 4.5, 500, '#8899cc', '#5544aa'));
+  scene.add(createRingParticles(4.3, 5.5, 400, '#6655bb', '#332288'));
+
+  // ═══════════════════════════════════════════════════════
+  //  行星 — 轨道上的球体
+  // ═══════════════════════════════════════════════════════
+  const planets = [];
+
+  function createPlanet(orbitR, size, color, speed, hasAtmo, atmoColor) {
+    const geo = new THREE.SphereGeometry(size, 48, 48);
+
+    // 行星主体
+    const mat = new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: 0.55,
+      metalness: 0.15,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    scene.add(mesh);
+
+    // 大气光晕
+    if (hasAtmo) {
+      const atmoGeo = new THREE.SphereGeometry(size * 1.15, 48, 48);
+      const atmoMat = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(atmoColor) } },
+        vertexShader: /*glsl*/`
+          varying vec3 vNormal; varying vec3 vPosition;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position,1.0);
+            vPosition = wp.xyz;
+            vNormal = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+          }
+        `,
+        fragmentShader: /*glsl*/`
+          varying vec3 vNormal; varying vec3 vPosition;
+          uniform vec3 uColor;
+          void main() {
+            vec3 vd = normalize(cameraPosition - vPosition);
+            float f = 1.0 - abs(dot(vd, vNormal));
+            f = pow(f, 4.0) * 0.5;
+            gl_FragColor = vec4(uColor, f);
+          }
+        `,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+      const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
+      mesh.add(atmoMesh);
+    }
+
+    return { mesh, orbitR, speed, angle: Math.random() * Math.PI * 2 };
+  }
+
+  planets.push(createPlanet(1.85, 0.22, '#6688cc', 0.008, true, '#4488ff'));   // 蓝灰
+  planets.push(createPlanet(2.65, 0.35, '#ddaa66', 0.006, true, '#ffcc88'));   // 金色类地
+  planets.push(createPlanet(3.55, 0.18, '#aa7766', 0.009, false, null));        // 红棕小
+  planets.push(createPlanet(4.45, 0.45, '#eebb88', 0.004, true, '#ffeedd'));   // 大型气态
+  planets.push(createPlanet(5.20, 0.28, '#88aacc', 0.005, true, '#aaccff'));   // 蓝冰
+
+  // ═══════════════════════════════════════════════════════
+  //  星座节点 — 3D 球面上的 Sprite（含星云渲染）
+  // ═══════════════════════════════════════════════════════
+
+  // ── 核心渲染函数：将星座数据绘制到 Canvas 纹理 ──
+  function renderConstellationToCanvas(cData, texSize, themeColor) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = texSize;
+    const ctx = cv.getContext('2d');
+    const TS = texSize;
+    const hex = themeColor.replace('#', '');
+    const cr = parseInt(hex.slice(0, 2), 16);
+    const cg = parseInt(hex.slice(2, 4), 16);
+    const cb = parseInt(hex.slice(4, 6), 16);
+
+    // 判断是详细数据还是简单数据
+    const isDetailed = cData.nebulae && cData.stars[0] && typeof cData.stars[0].x === 'number';
+
+    // ── 1. 星云背景（仅详细数据） ──
+    if (isDetailed && cData.nebulae) {
+      cData.nebulae.forEach(n => {
+        const nx = n.x * TS;
+        const ny = n.y * TS;
+        const nr = n.r * TS;
+        const nc = n.color;
+        const falloff = n.falloff || 3;
+        // 多层渐变叠加
+        for (let g = 0; g < 3; g++) {
+          const scale = 1 - g * 0.25;
+          const sr = nr * scale;
+          const grd = ctx.createRadialGradient(nx, ny, sr * 0.05, nx, ny, sr);
+          const alpha = n.opacity * (1 - g * 0.35);
+          grd.addColorStop(0, nc + Math.floor(alpha * 255).toString(16).padStart(2, '0'));
+          grd.addColorStop(0.3, nc + Math.floor(alpha * 0.7 * 255).toString(16).padStart(2, '0'));
+          grd.addColorStop(0.6, nc + Math.floor(alpha * 0.25 * 255).toString(16).padStart(2, '0'));
+          grd.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grd;
+          ctx.beginPath();
+          ctx.arc(nx, ny, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    // ── 2. 背景星场（详细数据使用偏差密度） ──
+    const fieldCount = isDetailed && cData.fieldStars ? cData.fieldStars.count : 80;
+    const fieldColors = isDetailed && cData.fieldStars
+      ? cData.fieldStars.colors
+      : [[cr, cg, cb], [255, 255, 255], [200, 210, 240]];
+    const densityBias = isDetailed && cData.fieldStars
+      ? cData.fieldStars.densityBias : null;
+
+    for (let i = 0; i < fieldCount; i++) {
+      let fx, fy;
+      if (densityBias && Math.random() < 0.6) {
+        const bias = densityBias[Math.floor(Math.random() * densityBias.length)];
+        const angle = Math.random() * Math.PI * 2;
+        const r = Math.random() * bias.r * TS * 1.3;
+        fx = bias.x * TS + Math.cos(angle) * r;
+        fy = bias.y * TS + Math.sin(angle) * r;
+      } else {
+        fx = Math.random() * TS;
+        fy = Math.random() * TS;
+      }
+      fx = Math.max(0, Math.min(TS - 1, fx));
+      fy = Math.max(0, Math.min(TS - 1, fy));
+      const fc = fieldColors[Math.floor(Math.random() * fieldColors.length)];
+      const fa = 0.15 + Math.random() * 0.55;
+      const fs = 0.3 + Math.random() * 1.2;
+      ctx.fillStyle = `rgba(${fc[0]},${fc[1]},${fc[2]},${fa})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, fs, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ── 3. 星座连线 ──
+    if (isDetailed) {
+      // 详细数据：明星映射
+      const starMap = {};
+      cData.stars.forEach(s => { starMap[s.id] = s; });
+      cData.lines.forEach(([idA, idB]) => {
+        const a = starMap[idA];
+        const b = starMap[idB];
+        if (!a || !b) return;
+        const ax = a.x * TS, ay = a.y * TS;
+        const bx = b.x * TS, by = b.y * TS;
+        // 发光底层
+        ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.12)`;
+        ctx.lineWidth = 3;
+        ctx.shadowBlur = 6;
+        ctx.shadowColor = `rgba(${cr},${cg},${cb},0.3)`;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        // 细线主体
+        ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.55)`;
+        ctx.lineWidth = 1.2;
+        ctx.shadowBlur = 3;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      });
+      ctx.shadowBlur = 0;
+    } else {
+      // 简单数据
+      if (cData.lines.length > 0) {
+        ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.7)`;
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = `rgba(${cr},${cg},${cb},0.8)`;
+        cData.lines.forEach(([ai, bi]) => {
+          const ax = cData.stars[ai][0] * TS;
+          const ay = (1 - cData.stars[ai][1]) * TS;
+          const bx = cData.stars[bi][0] * TS;
+          const by = (1 - cData.stars[bi][1]) * TS;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+        });
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // ── 4. 十字星芒绘制 ──
+    function drawCrossSpike(cx, cy, r, color, alpha) {
+      const len = r * 1.6;
+      const w = r * 0.25;
+      // 水平芒
+      const hGrd = ctx.createLinearGradient(cx - len, cy, cx + len, cy);
+      hGrd.addColorStop(0, 'rgba(0,0,0,0)');
+      hGrd.addColorStop(0.45, `rgba(255,255,255,${alpha * 1.0})`);
+      hGrd.addColorStop(0.5, `rgba(255,255,255,${alpha * 1.5})`);
+      hGrd.addColorStop(0.55, `rgba(255,255,255,${alpha * 1.0})`);
+      hGrd.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = hGrd;
+      ctx.fillRect(cx - len, cy - w, len * 2, w * 2);
+      // 垂直芒
+      const vGrd = ctx.createLinearGradient(cx, cy - len, cx, cy + len);
+      vGrd.addColorStop(0, 'rgba(0,0,0,0)');
+      vGrd.addColorStop(0.45, `rgba(255,255,255,${alpha * 1.0})`);
+      vGrd.addColorStop(0.5, `rgba(255,255,255,${alpha * 1.5})`);
+      vGrd.addColorStop(0.55, `rgba(255,255,255,${alpha * 1.0})`);
+      vGrd.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = vGrd;
+      ctx.fillRect(cx - w, cy - len, w * 2, len * 2);
+    }
+
+    // ── 5. 恒星绘制 ──
+    if (isDetailed) {
+      cData.stars.forEach(s => {
+        const sx = s.x * TS;
+        const sy = s.y * TS;
+        const mag = s.mag || 5;
+        // 星等越小越亮 → 半径越大
+        const sr = 2 + (7 - Math.min(7, Math.max(0.5, mag))) * 3.2;
+        const bright = Math.min(1, Math.max(0.15, (7 - mag) / 6.5));
+
+        // 光晕层
+        const glw = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 2.5);
+        glw.addColorStop(0, `rgba(255,255,255,${bright})`);
+        glw.addColorStop(0.3, s.color + 'cc');
+        glw.addColorStop(0.6, s.color + '44');
+        glw.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glw;
+        ctx.beginPath(); ctx.arc(sx, sy, sr * 2.5, 0, Math.PI * 2); ctx.fill();
+
+        // 亮核
+        const core = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 0.6);
+        core.addColorStop(0, '#ffffff');
+        core.addColorStop(0.5, s.color);
+        core.addColorStop(1, s.color + '44');
+        ctx.fillStyle = core;
+        ctx.beginPath(); ctx.arc(sx, sy, sr * 0.6, 0, Math.PI * 2); ctx.fill();
+
+        // 十字星芒（亮度 > 0.6 的星）
+        if (bright > 0.55) {
+          drawCrossSpike(sx, sy, sr, s.color, bright * 0.7);
+        }
+
+        // 标签（最亮星）
+        if (bright > 0.65 && s.note && s.note.includes('★')) {
+          ctx.fillStyle = `rgba(255,255,255,0.7)`;
+          ctx.font = `${TS/50}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(s.name, sx, sy - sr * 1.8);
+        }
+      });
+    } else {
+      // 简单数据回退
+      cData.stars.forEach(([sx, sy], si) => {
+        const bright = cData.bright[si] || 0.7;
+        const sr = 4 + bright * 8;
+        const x = sx * TS;
+        const y = (1 - sy) * TS;
+        const grd = ctx.createRadialGradient(x, y, 0, x, y, sr);
+        grd.addColorStop(0, `rgba(255,255,255,${bright})`);
+        grd.addColorStop(0.5, `rgba(${cr},${cg},${cb},${bright})`);
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(x, y, sr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // ── 6. 深空天体标记 ──
+    if (isDetailed && cData.deepSky) {
+      cData.deepSky.forEach(ds => {
+        const dx = ds.x * TS;
+        const dy = ds.y * TS;
+        const dr = ds.size * TS;
+        // 圈圈
+        ctx.strokeStyle = ds.color + '88';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath();
+        ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // 内部光晕
+        const dGrd = ctx.createRadialGradient(dx, dy, dr * 0.1, dx, dy, dr);
+        dGrd.addColorStop(0, ds.color + '55');
+        dGrd.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = dGrd;
+        ctx.beginPath();
+        ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+        ctx.fill();
+        // 标签
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.font = `${TS/70}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(ds.name, dx, dy - dr - 5);
+      });
+    }
+
+    return cv;
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  创建所有星座 Sprite
+  const ZODIAC_R = 10.5;
+  const zodiacNodes = [];
+  const zodiacData = [];
+
+  ZODIACS.forEach((z, i) => {
+    const phi = Math.acos(1 - 2 * (i + 0.5) / 12);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    const pos = new THREE.Vector3(
+      ZODIAC_R * Math.sin(phi) * Math.cos(theta),
+      ZODIAC_R * Math.sin(phi) * Math.sin(theta),
+      ZODIAC_R * Math.cos(phi)
+    );
+
+    // 选择数据源：优先用详细星座文件，fallback 到 CONSTELLATION_DATA
+    const DETAIL_MAP = {
+      aries: window.ARIES,
+      taurus: window.TAURUS,
+      gemini: window.GEMINI,
+      cancer: window.CANCER,
+      leo: window.LEO,
+      virgo: window.VIRGO,
+      libra: window.LIBRA,
+      scorpio: window.SCORPIO,
+      sagittarius: window.SAGITTARIUS,
+      capricorn: window.CAPRICORNUS,
+      aquarius: window.AQUARIUS,
+      pisces: window.PISCES,
+    };
+    let cData;
+    let texSize = 256;
+    if (DETAIL_MAP[z.id]) {
+      cData = DETAIL_MAP[z.id];
+      texSize = DETAIL_MAP[z.id].texSize || 512;
+    } else {
+      cData = CONSTELLATION_DATA[z.id] || { stars: [], lines: [], bright: [] };
+      texSize = 256;
+    }
+
+    const cv = renderConstellationToCanvas(cData, texSize, z.color);
+    const texture = new THREE.CanvasTexture(cv);
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+
+    const spriteMat = new THREE.SpriteMaterial({
+      map: texture,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.72,
+    });
+
+    const hex = z.color.replace('#', '');
+    const cr = parseInt(hex.slice(0, 2), 16);
+    const cg = parseInt(hex.slice(2, 4), 16);
+    const cb = parseInt(hex.slice(4, 6), 16);
+
+    // 详细星座统一使用较大尺寸，512px 纹理需要更大展示面积
+    const isDetailed = !!DETAIL_MAP[z.id];
+    const baseSize = isDetailed ? 6.5 : 4.0;
+
+    const sprite = new THREE.Sprite(spriteMat);
+    sprite.position.copy(pos);
+    sprite.scale.set(baseSize, baseSize, 1);
+    sprite.userData = {
+      zodiacIndex: i,
+      zodiacId: z.id,
+      zodiacName: z.name,
+      zodiacSymbol: z.symbol,
+      zodiacDateRange: z.dateRange,
+      colorHex: z.color,
+      cr, cg, cb,
+      worldPos: pos,
+      baseSize: baseSize,
+    };
+    scene.add(sprite);
+    zodiacNodes.push(sprite);
+
+    // 星座锚点光点
+    const dotGeo = new THREE.SphereGeometry(0.08, 16, 16);
+    const dotMat = new THREE.MeshBasicMaterial({ color: z.color, transparent: true, opacity: 0.9 });
+    const dot = new THREE.Mesh(dotGeo, dotMat);
+    dot.position.copy(pos);
+    scene.add(dot);
+    zodiacData.push({ sprite, dot, anchor: pos });
   });
 
-  // 渲染今日日报速览（只显示前6个星座）
-  const row = document.getElementById('dailyPreviewRow');
-  ZODIACS.slice(0, 6).forEach((z, i) => {
-    const f = generateDailyFortune(i, today);
-    const a = document.createElement('a');
-    a.className = 'daily-mini-card';
-    a.href = `daily.html?id=${z.id}`;
-    a.innerHTML = `
-      <div class="mini-header">
-        <span class="mini-symbol">${z.symbol}</span>
-        <span class="mini-name">${z.name}</span>
-        <span class="mini-score">★ ${f.scores.love}</span>
-      </div>
-      <div class="mini-summary">${f.overall}</div>
-    `;
-    row.appendChild(a);
+  // ═══════════════════════════════════════════════════════
+  //  相机控制（球坐标）
+  // ═══════════════════════════════════════════════════════
+  let camTheta = 0;
+  let camPhi = Math.PI * 0.38;
+  let camDist = 16;
+
+  function updateCamera() {
+    const cx = camDist * Math.sin(camPhi) * Math.cos(camTheta);
+    const cy = camDist * Math.sin(camPhi) * Math.sin(camTheta);
+    const cz = camDist * Math.cos(camPhi);
+    camera.position.set(cx, cz, cy);
+    camera.lookAt(0, 0, 0);
+  }
+  updateCamera();
+
+  // ═══════════════════════════════════════════════════════
+  //  鼠标/触控 交互
+  // ═══════════════════════════════════════════════════════
+  const canvas = renderer.domElement;
+  let dragging = false;
+  let prevMX = 0, prevMY = 0;
+  let inertiaX = 0, inertiaY = 0;
+
+  canvas.addEventListener('mousedown', e => {
+    dragging = true;
+    prevMX = e.clientX;
+    prevMY = e.clientY;
+    inertiaX = inertiaY = 0;
+    canvas.style.cursor = 'grabbing';
   });
-});
+  window.addEventListener('mouseup', () => {
+    dragging = false;
+    canvas.style.cursor = 'grab';
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - prevMX;
+    const dy = e.clientY - prevMY;
+    camTheta -= dx * 0.005;
+    camPhi -= dy * 0.005;
+    camPhi = Math.max(0.15, Math.min(Math.PI - 0.15, camPhi));
+    inertiaX = dx * 0.001;
+    inertiaY = dy * 0.001;
+    prevMX = e.clientX;
+    prevMY = e.clientY;
+    updateCamera();
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    camDist += e.deltaY * 0.02;
+    camDist = Math.max(5, Math.min(35, camDist));
+    updateCamera();
+  }, { passive: false });
+
+  // 触控
+  let lastPinchDist = 0;
+  canvas.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+      dragging = true;
+      prevMX = e.touches[0].clientX;
+      prevMY = e.touches[0].clientY;
+    } else if (e.touches.length === 2) {
+      dragging = false;
+      lastPinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (e.touches.length === 1 && dragging) {
+      const dx = e.touches[0].clientX - prevMX;
+      const dy = e.touches[0].clientY - prevMY;
+      camTheta -= dx * 0.008;
+      camPhi -= dy * 0.008;
+      camPhi = Math.max(0.15, Math.min(Math.PI - 0.15, camPhi));
+      prevMX = e.touches[0].clientX;
+      prevMY = e.touches[0].clientY;
+      updateCamera();
+    } else if (e.touches.length === 2) {
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      camDist *= lastPinchDist / Math.max(dist, 10);
+      camDist = Math.max(5, Math.min(35, camDist));
+      lastPinchDist = dist;
+      updateCamera();
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => { dragging = false; });
+
+  // ═══════════════════════════════════════════════════════
+  //  悬停检测 — Raycaster
+  // ═══════════════════════════════════════════════════════
+  const raycaster = new THREE.Raycaster();
+  raycaster.params.Points.threshold = 0.3;
+  const mouse = new THREE.Vector2();
+  let hoveredNode = null;
+
+  const hoverCard = document.getElementById('hover-card');
+  const hcSymbol = document.getElementById('hcSymbol');
+  const hcName = document.getElementById('hcName');
+  const hcRange = document.getElementById('hcRange');
+
+  canvas.addEventListener('mousemove', e => {
+    if (dragging) return;
+
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObjects(zodiacNodes);
+
+    if (intersects.length > 0) {
+      const obj = intersects[0].object;
+      if (obj.userData && obj.userData.zodiacId) {
+        hoveredNode = obj.userData;
+
+        // 屏幕坐标
+        const pos3D = obj.position.clone().project(camera);
+        const sx = (pos3D.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-pos3D.y * 0.5 + 0.5) * window.innerHeight;
+
+        hcSymbol.textContent = hoveredNode.zodiacSymbol;
+        hcName.textContent = hoveredNode.zodiacName;
+        hcRange.textContent = hoveredNode.zodiacDateRange;
+        hoverCard.classList.add('show');
+
+        let cx = sx + 34, cy = sy - 75;
+        if (cx + 160 > window.innerWidth) cx = sx - 170;
+        if (cy < 10) cy = sy + 34;
+        hoverCard.style.left = cx + 'px';
+        hoverCard.style.top = cy + 'px';
+        return;
+      }
+    }
+    hoveredNode = null;
+    hoverCard.classList.remove('show');
+  });
+
+  canvas.addEventListener('click', e => {
+    if (dragging) return;
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObjects(zodiacNodes);
+    if (intersects.length > 0 && intersects[0].object.userData.zodiacId) {
+      window.location.href = `zodiac.html?id=${intersects[0].object.userData.zodiacId}`;
+    }
+  });
+
+  // ═══════════════════════════════════════════════════════
+  //  窗口缩放
+  // ═══════════════════════════════════════════════════════
+  window.addEventListener('resize', () => {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  });
+
+  // ═══════════════════════════════════════════════════════
+  //  动画循环
+  // ═══════════════════════════════════════════════════════
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.1);
+    const t = performance.now() * 0.001;
+
+    // 惯性旋转
+    if (!dragging) {
+      const friction = 0.96;
+      inertiaX *= friction;
+      inertiaY *= friction;
+      if (Math.abs(inertiaX) > 0.0001 || Math.abs(inertiaY) > 0.0001) {
+        camTheta -= inertiaX;
+        camPhi -= inertiaY;
+        camPhi = Math.max(0.15, Math.min(Math.PI - 0.15, camPhi));
+        updateCamera();
+      } else {
+        // 微自转
+        camTheta += 0.0003;
+        updateCamera();
+      }
+    }
+
+    // 行星公转
+    planets.forEach(p => {
+      p.angle += p.speed * dt * 10;
+      p.mesh.position.x = Math.cos(p.angle) * p.orbitR;
+      p.mesh.position.z = Math.sin(p.angle) * p.orbitR;
+      p.mesh.rotation.y += dt * 0.3;
+    });
+
+    // 太阳脉动
+    const pulse = 1 + Math.sin(t * 2.5) * 0.03 + Math.sin(t * 4.7) * 0.02;
+    sun.scale.setScalar(pulse);
+    sunLight.intensity = 80 * pulse;
+
+    // 星座 Sprite 始终朝向相机（Three.js 默认行为）
+    // 悬停星座放大
+    zodiacNodes.forEach(sprite => {
+      const isHover = hoveredNode && hoveredNode.zodiacId === sprite.userData.zodiacId;
+      const baseSize = sprite.userData.baseSize || 4.0;
+      const target = isHover ? baseSize * 1.4 : baseSize;
+      sprite.scale.lerp(new THREE.Vector3(target, target, 1), 0.12);
+      sprite.material.opacity += ((isHover ? 0.95 : 0.72) - sprite.material.opacity) * 0.15;
+    });
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+})();
 </script>
+
 </body>
 </html>
